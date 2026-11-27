@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under the Sea · Word Games</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23FFF3DC'/%3E%3Ccircle cx='12' cy='12' r='5' fill='%23FFFFFF' opacity='.85'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%2314B8A6' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --deep:#04263C; --mid:#0A5A78; --teal:#14B8A6; --foam:#EAF8FC;
+    --coral:#FF7A59; --pearl:#FFF6E6; --gold:#FFC857; --ink:#053246;
+    --ok:#1FA97C; --bad:#E85D5D; --line:#D6E9F0;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0;}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,sans-serif;
+    color:var(--ink); background:#04263C; overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    display:flex; flex-direction:column; height:100vh; height:100dvh;
+  }
+
+  /* ---------- underwater backdrop ---------- */
+  .bg{position:fixed; inset:0; z-index:0; overflow:hidden;
+    background:linear-gradient(180deg,#0B6E8C 0%,#0A5A78 26%,#084C68 52%,#063A55 74%,#04263C 100%);}
+  .rays{position:absolute; inset:-10% -20% auto -20%; height:120%; pointer-events:none;
+    background:linear-gradient(102deg, rgba(255,255,255,.16) 0 8%, transparent 8% 22%, rgba(255,255,255,.12) 22% 30%, transparent 30% 46%, rgba(255,255,255,.14) 46% 54%, transparent 54% 72%, rgba(255,255,255,.1) 72% 80%, transparent 80% 100%);
+    transform:skewX(-6deg); animation:rayDrift 16s ease-in-out infinite alternate; mix-blend-mode:screen;}
+  @keyframes rayDrift{from{transform:skewX(-6deg) translateX(-2%);}to{transform:skewX(-3deg) translateX(3%);}}
+  .floor{position:absolute; left:-5%; right:-5%; bottom:0; height:16vh; pointer-events:none;
+    background:radial-gradient(120% 100% at 30% 100%, #0A4A5E 0 40%, transparent 41%),
+               radial-gradient(100% 120% at 78% 100%, #0B5468 0 46%, transparent 47%),
+               linear-gradient(180deg, transparent 0, rgba(6,45,62,.75) 55%, #052C3D 100%);}
+  .weed{position:absolute; bottom:-2vh; width:26px; height:30vh; pointer-events:none; opacity:.5;
+    background:linear-gradient(180deg, rgba(63,197,150,0), rgba(63,197,150,.85));
+    border-radius:40px 40px 0 0; transform-origin:50% 100%; animation:sway 6s ease-in-out infinite;}
+  .weed::after{content:""; position:absolute; inset:0; background:inherit; border-radius:inherit; animation:sway 4.5s ease-in-out infinite reverse; opacity:.7;}
+  @keyframes sway{0%,100%{transform:rotate(-4deg) scaleY(1);}50%{transform:rotate(4deg) scaleY(1.03);}}
+  .fish{position:absolute; width:52px; height:26px; opacity:.8; animation:swim 28s linear infinite;}
+  .fish svg{width:100%; height:100%;}
+  @keyframes swim{0%{transform:translateX(-12vw) scaleX(1);}50%{transform:translateX(62vw) scaleX(1);}50.01%{transform:translateX(62vw) scaleX(-1);}100%{transform:translateX(-14vw) scaleX(-1);}}
+  .bub{position:absolute; bottom:-20px; width:9px; height:9px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.85), rgba(255,255,255,.2));
+    animation:rise 13s ease-in infinite;}
+  @keyframes rise{0%{transform:translateY(0) translateX(0); opacity:0;}12%{opacity:.65;}100%{transform:translateY(-105vh) translateX(16px); opacity:0;}}
+
+  /* ---------- hud ---------- */
+  .hud{position:relative; z-index:5; display:flex; align-items:center; gap:12px;
+    padding:14px clamp(12px,2vw,26px) 6px;}
+  .chips{display:flex; gap:8px;}
+  .chip{background:rgba(255,255,255,.14); border:2px solid rgba(255,255,255,.28);
+    color:#DCF4FB; font-weight:800; font-size:clamp(11px,1.1vw,13px); letter-spacing:1px;
+    padding:7px 14px; border-radius:999px; white-space:nowrap;}
+  .chip.gold{background:rgba(255,200,87,.22); border-color:rgba(255,200,87,.6); color:#FFE7B0;}
+  .hud-mid{margin-left:auto; display:flex; align-items:center; gap:10px;}
+  .pcount{display:flex; align-items:center; gap:7px; background:rgba(255,255,255,.16);
+    border:2px solid rgba(255,255,255,.24); padding:6px 13px; border-radius:999px;
+    color:#FFF6E6; font-weight:900; font-size:clamp(13px,1.4vw,16px);}
+  .pcount i{width:13px; height:13px; border-radius:50%; background:#FFF6E6;
+    box-shadow:0 0 9px rgba(255,246,230,.85), inset -2px -2px 4px rgba(180,200,210,.5);}
+  .score{background:rgba(255,255,255,.92); color:#0A5A78; font-weight:900;
+    font-size:clamp(15px,1.7vw,20px); padding:6px 14px; border-radius:14px;
+    box-shadow:0 4px 0 rgba(2,24,38,.28); white-space:nowrap;}
+  .score small{font-size:.7em; font-weight:800; color:#7FA6B4;}
+  .icon-btn{width:42px; height:42px; border-radius:13px; border:0; cursor:pointer;
+    background:rgba(255,255,255,.16); color:#fff; font-size:18px; box-shadow:0 3px 0 rgba(2,24,38,.3);}
+  .icon-btn:active{transform:translateY(2px);}
+
+  /* ---------- prompt ---------- */
+  .prompt{position:relative; z-index:5; text-align:center; color:#fff;
+    width:min(92vw,760px); margin:0 auto; padding:10px 18px 14px; border-radius:20px;
+    background:rgba(4,45,65,.34); box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);
+    backdrop-filter:blur(2px);}
+  .prompt-label{font-size:clamp(10px,1.1vw,13px); letter-spacing:2.4px; color:#9FD6E6; font-weight:800;}
+  .prompt h1{margin:2px 0 0; font-size:clamp(24px,3.6vw,40px); line-height:1.15;
+    text-shadow:0 3px 0 rgba(4,38,60,.45); color:#FFFDF7;}
+  .py-row{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px;}
+  .py-row span{font-size:clamp(11px,1.2vw,15px); color:#BFE7F2; letter-spacing:.4px;}
+  .say-btn{border:0; cursor:pointer; background:rgba(255,255,255,.2); color:#fff;
+    width:34px; height:34px; border-radius:50%; font-size:15px; box-shadow:0 3px 0 rgba(2,24,38,.28);}
+  .say-btn.playing{background:rgba(255,200,87,.85); color:#5A3B00;}
+  .timer{width:100%; max-width:520px; height:8px; margin:10px auto 0; border-radius:999px;
+    background:rgba(255,255,255,.16); overflow:hidden;}
+  .timer i{display:block; height:100%; width:100%; border-radius:999px;
+    background:linear-gradient(90deg,#3ED6A8,#FFC857); transition:background .3s;}
+  .timer.low i{background:linear-gradient(90deg,#FF8A66,#E85D5D);}
+
+  /* ---------- bubble field ---------- */
+  .field{position:relative; z-index:4; flex:1; min-height:0; margin:6px 0 0;}
+  .bub-word{position:absolute; left:0; top:0; width:110px; height:110px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    border-radius:50%; cursor:pointer; user-select:none;
+    background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.55) 0 16%, rgba(180,235,246,.42) 42%, rgba(90,180,205,.34) 100%);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.55), inset -6px -8px 18px rgba(255,255,255,.28),
+      0 6px 18px rgba(2,24,38,.28);
+    backdrop-filter:blur(1px);
+    transition:transform .08s ease-out;
+    will-change:transform;
+  }
+  .bub-word::after{content:""; position:absolute; top:14%; left:20%; width:22%; height:16%;
+    border-radius:50%; background:rgba(255,255,255,.75); filter:blur(1px);}
+  .bub-word span{font-weight:900; color:#06364A; line-height:1.1; padding:0 8%;
+    max-width:96%; word-break:normal; overflow-wrap:anywhere;}
+  .bub-word.pop{animation:popOut .3s ease-out forwards; pointer-events:none;}
+  @keyframes popOut{0%{scale:1; opacity:1;}50%{scale:1.16; opacity:.62;}100%{scale:.28; opacity:0;}}
+  .bub-word.shake{animation:shakeX .28s ease-in-out;}
+  @keyframes shakeX{0%,100%{translate:0 0;}25%{translate:-7px 0;}75%{translate:7px 0;}}
+
+  /* ---------- footer ---------- */
+  .foot{position:relative; z-index:5; text-align:center; padding:6px 16px 12px;
+    color:#9FD6E6; font-size:clamp(11px,1.1vw,13px);}
+  .foot span{display:inline-block; background:rgba(4,45,65,.42); border-radius:999px; padding:6px 16px;}
+  .foot b{color:#FFE7B0;}
+
+  /* ---------- modals ---------- */
+  .modal{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center;
+    padding:16px; background:rgba(2,24,38,.62); backdrop-filter:blur(3px);}
+  .modal.on{display:flex;}
+  .card{width:100%; max-width:460px; background:rgba(255,255,255,.97); border-radius:24px;
+    padding:24px 22px 22px; text-align:center; box-shadow:0 18px 40px rgba(2,24,38,.45);
+    border:3px solid rgba(255,255,255,.7);}
+  .card h2{margin:0 0 6px; font-size:clamp(20px,2.6vw,26px); color:#0A5A78;}
+  .card p{margin:0 0 6px; color:#4A6B7A; font-size:clamp(13px,1.4vw,15px); line-height:1.5;}
+  .big{font-size:clamp(30px,5vw,44px); font-weight:900; color:#0A5A78; margin:6px 0 2px;}
+  .big small{font-size:.5em; color:#7FA6B4;}
+  .row{display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+  .btn{border:0; cursor:pointer; font:inherit; font-weight:800; border-radius:999px;
+    padding:13px 26px; min-height:48px; color:#fff; background:#0E7C97;
+    box-shadow:0 4px 0 #09556A; transition:transform .1s, filter .15s;}
+  .btn:hover{filter:brightness(1.06);}
+  .btn:active{transform:translateY(3px); box-shadow:0 1px 0 #09556A;}
+  .btn.primary{background:var(--coral); box-shadow:0 4px 0 #CC5335;}
+  .btn.gold{background:var(--gold); color:#5A3B00; box-shadow:0 4px 0 #C79A2E;}
+
+  /* ---------- fx ---------- */
+  .fx-layer{position:fixed; inset:0; z-index:120; pointer-events:none; overflow:hidden;}
+  .fx-layer i{position:absolute; bottom:-24px; border-radius:50%; opacity:.95;
+    animation-name:fxRise; animation-timing-function:cubic-bezier(.25,.6,.35,1); animation-fill-mode:forwards;
+    box-shadow:0 0 12px rgba(255,255,255,.5);}
+  #dbg{position:fixed; left:8px; bottom:8px; z-index:130; font:11px/1.45 ui-monospace,Consolas,monospace;
+    color:#D6F3FF; background:rgba(2,24,38,.8); padding:6px 9px; border-radius:9px; max-width:92vw; pointer-events:none;}
+  @keyframes fxRise{0%{transform:translate(0,0) scale(.5); opacity:.3;}18%{opacity:1;}
+    100%{transform:translate(var(--x),-108vh) scale(1.2); opacity:0;}}
+  .spark{position:fixed; z-index:110; width:10px; height:10px; border-radius:50%;
+    background:#FFF6E6; pointer-events:none; box-shadow:0 0 10px rgba(255,246,230,.9);
+    animation:sparkOut .5s ease-out forwards;}
+  @keyframes sparkOut{0%{transform:translate(-50%,-50%) scale(1); opacity:1;}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3); opacity:0;}}
+
+  /* ---------- view system ---------- */
+  .view{display:none; flex-direction:column; flex:1; min-height:0; position:relative; z-index:3;}
+  .view.on{display:flex;}
+
+  /* ---------- home ---------- */
+  .home{flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:clamp(12px,2.4vh,26px);
+    padding:clamp(14px,3vh,34px) clamp(12px,3vw,28px);}
+  .home-head{text-align:center; color:#fff;}
+  .home-head small{display:block; font-size:clamp(10px,1.1vw,13px); letter-spacing:3px; color:#9FD6E6; font-weight:800;}
+  .home-head h1{margin:4px 0 0; font-size:clamp(26px,4vw,44px); color:#FFFDF7; text-shadow:0 3px 0 rgba(4,38,60,.45);}
+  .home-head p{margin:7px 0 0; color:#CFEEF7; font-size:clamp(12px,1.3vw,15px);}
+  .picks{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(10px,1.6vw,18px); width:min(96vw,980px);}
+  .pick{position:relative; cursor:pointer; text-align:left; font:inherit; border:0;
+    background:rgba(255,255,255,.94); border-radius:22px; padding:clamp(12px,1.7vw,20px);
+    box-shadow:0 8px 0 rgba(2,24,38,.34), 0 14px 30px rgba(2,24,38,.26);
+    display:flex; flex-direction:column; gap:5px; transition:transform .14s, box-shadow .14s;}
+  .pick:hover{transform:translateY(-3px);}
+  .pick:active{transform:translateY(4px); box-shadow:0 4px 0 rgba(2,24,38,.34);}
+  .pick .ico{position:relative; width:clamp(52px,5.6vw,74px); height:clamp(52px,5.6vw,74px);
+    border-radius:17px; overflow:hidden; display:grid; place-items:center;
+    background:#EAF8FC; box-shadow:inset 0 0 0 2px rgba(10,90,120,.13);}
+  .pick .ico .fb{font-size:clamp(22px,2.8vw,32px); line-height:1;}
+  .pick .ico img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block;}
+  .pick h3{margin:0; font-size:clamp(15px,1.7vw,19px); color:#0A5A78;}
+  .pick p{margin:0; color:#527383; font-size:clamp(11px,1.2vw,13px); line-height:1.42;}
+  .pick .tag{align-self:flex-start; margin-top:3px; font-size:clamp(10px,1vw,12px); font-weight:800;
+    color:#fff; background:#0E7C97; padding:4px 11px; border-radius:999px; letter-spacing:.5px;}
+  .pick:nth-child(2) .tag{background:#E2662F;}
+  .pick:nth-child(3) .tag{background:#1F8A6B;}
+  .pick .best{position:absolute; top:10px; right:12px; font-size:11px; font-weight:800;
+    color:#7FA6B4; letter-spacing:.4px;}
+
+  /* ---------- shared game chrome ---------- */
+  .board{flex:1; min-height:0; width:100%; display:flex; flex-direction:column; align-items:center;
+    justify-content:space-evenly; gap:clamp(10px,2.2vh,24px); padding:clamp(10px,2.4vh,28px) clamp(12px,3vw,40px);}
+  .qstack{display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.3vh,12px); width:100%;}
+  .qtext{width:min(94vw,820px); text-align:center; color:#fff; border-radius:22px;
+    padding:clamp(12px,2.1vh,20px) clamp(16px,2.6vw,30px) clamp(14px,2.3vh,24px);
+    background:rgba(4,45,65,.32); box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);}
+  .qtext .label{font-size:clamp(10px,1.1vw,13px); letter-spacing:2.8px; color:#9FD6E6; font-weight:800;}
+  .qtext .cn{font-size:clamp(26px,3.8vw,44px); font-weight:700; color:#FFFDF7; letter-spacing:1px;
+    text-shadow:0 2px 6px rgba(4,38,60,.42); margin-top:4px; line-height:1.32;}
+  .qtext .py{font-size:clamp(12px,1.3vw,16px); color:#BFE7F2; margin-top:5px;}
+  .inputs{display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+    gap:clamp(8px,1.4vw,16px); width:min(92vw,740px);}
+  .inputs .sp-input{width:clamp(140px,28vw,290px);}
+  .arrow{font-size:clamp(16px,2vw,24px); font-weight:900; color:#BFE7F2;}
+  .hint-btn{border:0; cursor:pointer; font-family:inherit; font-weight:800; font-size:clamp(12px,1.3vw,14px);
+    color:#FFF6E6; background:rgba(255,255,255,.16); border:2px solid rgba(255,255,255,.28);
+    padding:8px 19px; border-radius:999px; letter-spacing:.5px;}
+  .hint-btn:disabled{opacity:.45; cursor:default;}
+  .reveal{color:#FFE7B0; font-weight:800; font-size:clamp(13px,1.4vw,16px); min-height:1.5em;}
+
+  /* ---------- spell game ---------- */
+  .sp-input{width:min(88vw,580px); font-family:inherit; font-weight:900; text-align:center;
+    letter-spacing:2px; color:#06364A; background:rgba(255,255,255,.94);
+    border:3px solid #7FD3E6; border-radius:18px; padding:clamp(12px,2vh,18px) 16px;
+    font-size:clamp(22px,2.9vw,34px); outline:none; box-shadow:0 6px 0 rgba(2,24,38,.3);}
+  .sp-input.ok{border-color:#1FA97C; background:#E5F9F0;}
+  .sp-input.bad{border-color:#E85D5D; background:#FDECEC;}
+  .sp-input::placeholder{color:#B9CFD8; font-weight:800; letter-spacing:1px;}
+  #spSay{width:40px; height:40px; font-size:18px;}
+  .keys{display:none; width:min(94vw,620px); grid-template-columns:repeat(10,1fr); gap:5px;}
+  .keys.on{display:grid;}
+  .key{font-family:inherit; font-weight:900; font-size:clamp(12px,1.4vw,16px); text-transform:uppercase;
+    color:#06364A; background:rgba(255,255,255,.9); border:0; border-radius:10px; padding:clamp(8px,1.3vh,12px) 0;
+    cursor:pointer; box-shadow:0 3px 0 rgba(2,24,38,.3);}
+  .key:active{transform:translateY(3px); box-shadow:none;}
+  .key.wide{grid-column:span 2;}
+  .key.go{grid-column:span 3; background:var(--gold); color:#5A3B00;}
+  .hint-line{color:#9FD6E6; font-size:clamp(12px,1.25vw,15px); text-align:center;}
+  .hint-line b{color:#FFE7B0;}
+
+  /* ---------- story game ---------- */
+  .story{width:min(94vw,860px); background:rgba(255,255,255,.95); border-radius:24px;
+    padding:clamp(16px,2.5vh,28px) clamp(18px,2.6vw,34px); box-shadow:0 8px 0 rgba(2,24,38,.32);
+    font-size:clamp(17px,2.2vw,25px); line-height:1.75; color:#0A4A63; text-align:left;}
+  .story .gap{display:inline-block; min-width:clamp(92px,11vw,140px); padding:2px 9px; margin:0 4px;
+    text-align:center; font-weight:900; color:#C2410C; border-radius:8px; vertical-align:baseline;
+    background:rgba(255,122,89,.10); border:2px dashed #E2662F;}
+  .story .gap.filled{background:rgba(31,169,124,.12); border:2px solid #1FA97C; color:#0E7A55;}
+  .opts{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(10px,1.5vw,18px);
+    width:min(94vw,760px);}
+  .opt{position:relative; font-family:inherit; font-weight:900; font-size:clamp(17px,2vw,23px);
+    color:#06364A; background:rgba(255,255,255,.94); border:0; border-radius:16px;
+    padding:clamp(13px,2vh,19px) 14px; cursor:pointer; box-shadow:0 5px 0 rgba(2,24,38,.3);}
+  .opt:active{transform:translateY(3px); box-shadow:none;}
+  .opt.gone{background:rgba(255,255,255,.42); color:#8FA9B4; box-shadow:none; cursor:default;}
+  .opt.right{background:#D9F6E9; color:#0E7A55; box-shadow:0 5px 0 #1FA97C;}
+  .opt.miss{animation:shakeX .28s ease-in-out;}
+  @media (max-width:720px){ .picks{grid-template-columns:1fr;} .opts{grid-template-columns:1fr;}
+    .pick .ico{width:66px; height:66px;} }
+
+  /* ---------- small screens ---------- */
+  @media (max-width:520px){
+    .board{justify-content:center; gap:clamp(10px,1.7vh,18px); padding:8px 10px 12px;}
+    .hud{padding:10px 10px 4px; gap:8px;}
+    .hud-mid{gap:6px;}
+    .pearls i{width:7px; height:7px;}
+    .prompt h1{font-size:22px;}
+    .py-row span{font-size:11px;}
+    .say-btn{width:30px; height:30px; font-size:13px;}
+    .timer{width:94vw; height:7px;}
+    .card{padding:20px 16px 18px;}
+    .inputs .sp-input{width:calc((100vw - 86px) / 2); padding:10px 8px; font-size:clamp(15px,4.2vw,19px); letter-spacing:1px;}
+    .arrow{font-size:15px;}
+    .hint-btn{padding:6px 13px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="rays"></div>
+  <div class="floor"></div>
+  <div class="weed" style="left:6%"></div>
+  <div class="weed" style="left:15%; height:38vh; opacity:.4"></div>
+  <div class="weed" style="right:8%"></div>
+  <div class="weed" style="right:18%; height:34vh; opacity:.42"></div>
+  <div class="fish" style="top:18%; animation-delay:-6s">
+    <svg viewBox="0 0 60 30"><path d="M4 15c10-9 22-9 30 0-8 9-20 9-30 0z" fill="#FFC857"/><path d="M34 15l18-9v18z" fill="#FFC857"/><circle cx="13" cy="12" r="1.6" fill="#04263C"/></svg>
+  </div>
+  <div class="fish" style="top:62%; animation-delay:-18s; opacity:.55">
+    <svg viewBox="0 0 60 30"><path d="M4 15c10-9 22-9 30 0-8 9-20 9-30 0z" fill="#8ED8F5"/><path d="M34 15l18-9v18z" fill="#8ED8F5"/><circle cx="13" cy="12" r="1.6" fill="#04263C"/></svg>
+  </div>
+  <div class="bub" style="left:12%; animation-delay:-2s"></div>
+  <div class="bub" style="left:38%; animation-delay:-7s; width:7px; height:7px"></div>
+  <div class="bub" style="left:64%; animation-delay:-11s"></div>
+  <div class="bub" style="left:88%; animation-delay:-4s; width:6px; height:6px"></div>
+</div>
+
+<!-- ============ HOME ============ -->
+<div class="view on" id="v0">
+  <div class="home">
+    <div class="home-head">
+      <small>WORD REVIEW · 36 WORDS</small>
+      <h1>Under the Sea</h1>
+      <p>Pick a game. All three use the same 36 words from this unit.</p>
+    </div>
+    <div class="picks">
+      <button class="pick" data-go="v1">
+        <span class="ico"><b class="fb">🫧</b><img src="assets/pearl.jpg" alt="" onerror="this.remove()"></span>
+        <h3>Pearl Hunt</h3>
+        <p>Read the Chinese meaning, then pop the bubble with the right English word.</p>
+        <span class="tag">MATCH · 144 pts</span>
+      </button>
+      <button class="pick" data-go="v2">
+        <span class="ico"><b class="fb">⌨️</b><img src="assets/squid.jpg" alt="" onerror="this.remove()"></span>
+        <h3>Spell It</h3>
+        <p>See the meaning and type the English word. Past forms count too.</p>
+        <span class="tag">SPELL · 144 pts</span>
+      </button>
+      <button class="pick" data-go="v3">
+        <span class="ico"><b class="fb">📖</b><img src="assets/mermaid.jpg" alt="" onerror="this.remove()"></span>
+        <h3>Story Fill</h3>
+        <p>Pick the word that completes each sentence in a real story.</p>
+        <span class="tag">USE · 144 pts</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GAME 1 : PEARL HUNT ============ -->
+<div class="view" id="v1">
+<header class="hud">
+  <button class="icon-btn" data-go="v0" aria-label="back to games">←</button>
+  <div class="chips">
+    <span class="chip gold" id="lvlChip">LEVEL 1</span>
+    <span class="chip" id="qChip">1 / 12</span>
+  </div>
+  <div class="hud-mid">
+    <div class="pcount"><i></i><span id="pearlNum">0</span></div>
+    <div class="score"><span id="scoreNum">0</span> <small>/ 144</small></div>
+  </div>
+</header>
+
+<section class="prompt">
+  <div class="prompt-label">FIND THE WORD FOR</div>
+  <h1 id="cnText">—</h1>
+  <div class="py-row">
+    <span id="pyText"></span>
+    <button id="btnSay" class="say-btn" aria-label="read the clue">🔈</button>
+  </div>
+  <div class="timer" id="timer"><i id="timerBar"></i></div>
+</section>
+
+<main class="field" id="field"></main>
+
+<footer class="foot">
+  <span>Tap the bubble with the correct English word. <b>Right</b> = pearl, <b>wrong</b> = the bubble bursts.</span>
+</footer>
+</div><!-- /v1 -->
+
+<!-- ============ GAME 2 : SPELL IT ============ -->
+<div class="view" id="v2">
+  <header class="hud">
+    <button class="icon-btn" data-go="v0" aria-label="back to games">←</button>
+    <div class="chips">
+      <span class="chip gold" id="spQ">1 / 12</span>
+      <span class="chip" id="spLeft">30s</span>
+    </div>
+    <div class="hud-mid">
+      <div class="score"><span id="spScore">0</span> <small>/ 144</small></div>
+    </div>
+  </header>
+
+  <section class="board">
+    <div class="qtext">
+      <div class="label" id="spLabel">TYPE THE ENGLISH WORD FOR</div>
+      <div class="cn" id="spCn">—</div>
+      <div class="py" id="spPy"></div>
+      <button id="spSay" class="say-btn" style="margin-top:6px" aria-label="read the clue">🔈</button>
+    </div>
+    <div class="inputs" id="spInputs">
+      <input id="spInput" class="sp-input" type="text" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" placeholder="type here">
+      <span class="arrow" id="spArrow">→</span>
+      <input id="spInput2" class="sp-input" type="text" autocomplete="off" autocorrect="off"
+             autocapitalize="off" spellcheck="false" placeholder="past form">
+    </div>
+    <div class="keys" id="spKeys"></div>
+    <div class="qstack">
+      <div class="hint-line" id="spHint">Press <b>Enter</b> to check.</div>
+      <button class="hint-btn" id="spHintBtn" type="button">💡 Hint</button>
+      <div class="hint-line reveal" id="spReveal"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ GAME 3 : STORY FILL ============ -->
+<div class="view" id="v3">
+  <header class="hud">
+    <button class="icon-btn" data-go="v0" aria-label="back to games">←</button>
+    <div class="chips">
+      <span class="chip gold" id="sfQ">1 / 12</span>
+      <span class="chip" id="sfLeft">28s</span>
+    </div>
+    <div class="hud-mid">
+      <div class="score"><span id="sfScore">0</span> <small>/ 144</small></div>
+    </div>
+  </header>
+
+  <section class="board">
+    <div class="qstack">
+      <div class="qtext" style="width:min(94vw,860px)">
+        <div class="label">PICK THE WORD THAT FITS</div>
+      </div>
+      <div class="story" id="sfStory"></div>
+    </div>
+    <div class="opts" id="sfOpts"></div>
+    <div class="hint-line" id="sfHint">Read the sentence. One word fits best.</div>
+  </section>
+</div>
+
+
+<!-- level interstitial -->
+<div class="modal" id="levelUp">
+  <div class="card">
+    <h2 id="luTitle">Level 1 cleared!</h2>
+    <p id="luSub">Nice diving. Keep going to find all the pearls.</p>
+    <div class="big"><span id="luScore">0</span><small> / 144</small></div>
+    <div class="row"><button id="luGo" class="btn gold">Next level</button></div>
+  </div>
+</div>
+
+<!-- spell result -->
+<div class="modal" id="spEnd">
+  <div class="card">
+    <h2 id="spEndTitle">Great spelling!</h2>
+    <p id="spEndSub"></p>
+    <div class="big"><span id="spEndScore">0</span><small> / 144</small></div>
+    <p id="spEndLine"></p>
+    <div class="row">
+      <button id="spAgain" class="btn primary">Play again</button>
+      <button class="btn gold" data-go="v0">Other games</button>
+    </div>
+  </div>
+</div>
+
+<!-- story result -->
+<div class="modal" id="sfEnd">
+  <div class="card">
+    <h2 id="sfEndTitle">You know these words!</h2>
+    <p id="sfEndSub"></p>
+    <div class="big"><span id="sfEndScore">0</span><small> / 144</small></div>
+    <p id="sfEndLine"></p>
+    <div class="row">
+      <button id="sfAgain" class="btn primary">Play again</button>
+      <button class="btn gold" data-go="v0">Other games</button>
+    </div>
+  </div>
+</div>
+
+<!-- pearl result -->
+<div class="modal" id="result">
+  <div class="card">
+    <h2 id="resTitle">Marina found her pearl!</h2>
+    <p id="resSub"></p>
+    <div class="big"><span id="resScore">0</span><small> / 144</small></div>
+    <p id="resLine"></p>
+    <div class="row">
+      <button id="btnAgain" class="btn primary">Play again</button>
+      <button class="btn gold" data-go="v0">Other games</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   PEARL HUNT — single player word review
+   36 words, 3 levels of 12 clues, 4 points per clue, 144 max, 120 to pass.
+   Each clue shows a Chinese meaning; the player taps the bubble holding
+   the right English word. A wrong tap bursts that bubble (and marks the
+   clue as retried, worth 2 points if later solved). 20 seconds per clue.
+   ===================================================================== */
+
+const WORDS = [
+  { en:"school",      cn:"（鱼）群",            py:"yú qún" },
+  { en:"tease",       cn:"逗弄",               py:"dòu nòng" },
+  { en:"surf",        cn:"海浪；浪花",          py:"hǎi làng; làng huā" },
+  { en:"whirl",       cn:"旋转",               py:"xuán zhuǎn" },
+  { en:"long",        cn:"渴望",               py:"kě wàng" },
+  { en:"thrust",      cn:"甩；用力推",          py:"shuǎi; yòng lì tuī" },
+  { en:"grant",       cn:"实现",               py:"shí xiàn" },
+  { en:"swirl",       cn:"漩涡",               py:"xuán wō" },
+  { en:"silky",       cn:"像丝绸一样的",         py:"xiàng sī chóu yí yàng de" },
+  { en:"glide",       cn:"滑行",               py:"huá xíng" },
+  { en:"rise",        cn:"升起",               py:"shēng qǐ" },
+  { en:"faintly",     cn:"轻声地",             py:"qīng shēng de" },
+  { en:"stream",      cn:"（水或阳光）流出；涌出", py:"(shuǐ huò yáng guāng) liú chū; yǒng chū" },
+  { en:"crook",       cn:"骗子",               py:"piàn zi" },
+  { en:"declare",     cn:"大声宣布",           py:"dà shēng xuān bù" },
+  { en:"frantically", cn:"着急地",             py:"zháo jí de" },
+  { en:"desperately", cn:"拼命地",             py:"pīn mìng de" },
+  { en:"suspect",     cn:"怀疑",               py:"huái yí" },
+  { en:"sneer",       cn:"嘲讽",               py:"cháo fěng" },
+  { en:"by chance",   cn:"碰巧",               py:"pèng qiǎo" },
+  { en:"innocent",    cn:"清白的；无辜的",       py:"qīng bái de; wú gū de" },
+  { en:"slither",     cn:"偷溜",               py:"tōu liū" },
+  { en:"cluster",     cn:"聚集",               py:"jù jí" },
+  { en:"swerve",      cn:"急转弯",             py:"jí zhuǎn wān" },
+  { en:"leap",        cn:"跳",                 py:"tiào" },
+  { en:"line",        cn:"排队",               py:"pái duì" },
+  { en:"stroke",      cn:"抚摸；中风",          py:"fǔ mō; zhòng fēng" },
+  { en:"event",       cn:"比赛；事情",          py:"bǐ sài; shì qing" },
+  { en:"thanks to",   cn:"多亏",               py:"duō kuī" },
+  { en:"cure",        cn:"治愈",               py:"zhì yù" },
+  { en:"steal",       cn:"偷",                 py:"tōu" },
+  { en:"rusty",       cn:"生锈的",             py:"shēng xiū de" },
+  { en:"creepy",      cn:"阴森恐怖的",          py:"yīn sēn kǒng bù de" },
+  { en:"pirate",      cn:"海盗",               py:"hǎi dào" },
+  { en:"mermaid",     cn:"美人鱼",             py:"měi rén yú" },
+  { en:"sob",         cn:"抽泣",               py:"chōu qì" }
+];
+
+const LEVELS = 3, PER_LEVEL = 12, PTS_FIRST = 4, PTS_RETRY = 2;
+const MAX_SCORE = WORDS.length * PTS_FIRST;   // 144
+const PASS = 120;                             // 达标线
+const TIME_LIMIT = 20000;                     // 每题 20 秒
+
+/* Past forms and plurals — the spell game asks for the inflected form. */
+const PAST = {
+  tease:"teased", surf:"surfed", whirl:"whirled", long:"longed", thrust:"thrust",
+  grant:"granted", swirl:"swirled", glide:"glided", rise:"rose risen", stream:"streamed",
+  declare:"declared", suspect:"suspected", sneer:"sneered", slither:"slithered",
+  cluster:"clustered", swerve:"swerved", leap:"leapt leaped", line:"lined",
+  stroke:"stroked", cure:"cured", steal:"stole stolen", sob:"sobbed"
+};
+const PLURAL = { school:"schools", crook:"crooks", event:"events", pirate:"pirates", mermaid:"mermaids" };
+
+/* One sentence per word for the story game; ___ marks the blank. */
+const STORY = [
+  { w:"school",      s:"A ___ of silvery fish swam past the reef." },
+  { w:"tease",       s:"The big crab liked to ___ the little shrimp." },
+  { w:"surf",        s:"The mermaid rode the ___ near the black rocks." },
+  { w:"whirl",       s:"The water began to ___ around the tiny boat." },
+  { w:"long",        s:"I ___ to see the deep sea again one day." },
+  { w:"thrust",      s:"The pirate ___ his oar deep into the sand." },
+  { w:"grant",       s:"The old turtle will ___ you one wish." },
+  { w:"swirl",       s:"A ___ of sand rose up from the sea floor." },
+  { w:"silky",       s:"Her hair felt ___ under the water." },
+  { w:"glide",       s:"The shark can ___ through the water without a sound." },
+  { w:"rise",        s:"Bubbles ___ to the top of the sea." },
+  { w:"faintly",     s:"We could hear the song ___ from far away." },
+  { w:"stream",      s:"Sunlight ___ through the blue water." },
+  { w:"crook",       s:"The ___ stole the golden medal from the hall." },
+  { w:"declare",     s:"The judge will ___ Tom the winner." },
+  { w:"frantically", s:"People rushed ___ when the fire broke out." },
+  { w:"desperately", s:"Leo wanted the prize so ___ that he could not sleep." },
+  { w:"suspect",     s:"I ___ the crook took the pearl last night." },
+  { w:"sneer",       s:"Do not ___ at others when they try their best." },
+  { w:"by chance",   s:"I found the pearl ___ on the beach." },
+  { w:"innocent",    s:"The little fish was ___ — it did not take anything." },
+  { w:"slither",     s:"The eel ___ into the dark hole in the rock." },
+  { w:"cluster",     s:"A ___ of shells lay together on the rock." },
+  { w:"swerve",      s:"The boat had to ___ to miss the rock." },
+  { w:"leap",        s:"Tom made a big ___ over the burning branches." },
+  { w:"line",        s:"All the villagers ___ up for the Bravery Prize ceremony." },
+  { w:"stroke",      s:"The judge ___ Tom's shoulder and smiled." },
+  { w:"event",       s:"The swimming ___ starts at noon." },
+  { w:"thanks to",   s:"The fire was put out ___ Tom and his quick hands." },
+  { w:"cure",        s:"The magic pearl can ___ any sickness." },
+  { w:"steal",       s:"The crook tried to ___ the golden medal." },
+  { w:"rusty",       s:"The old key was ___ and hard to turn." },
+  { w:"creepy",      s:"The dark cave looked ___ at night." },
+  { w:"pirate",      s:"The ___ sailed across the stormy sea." },
+  { w:"mermaid",     s:"A ___ sang softly on the rock." },
+  { w:"sob",         s:"The little girl began to ___ when she lost her shell." }
+];
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const S = {
+  level: 1, qi: 0,          // qi: 本题在本关的序号 0..11
+  queue: [],                // 全部 36 题，打乱
+  score: 0, pearls: 0,
+  retry: false,             // 本题是否已经答错
+  locked: false,            // 切题期间锁输入
+  bubbles: [],              // { word, el, bx, by, phase, amp }
+  running: false,
+  qStart: 0, tPrev: 0, raf: 0,
+  W: 0, H: 0, cols: 3
+};
+
+/* ---------- sound ---------- */
+let actx = null;
+function audio(){
+  try{ if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); }catch(e){}
+  return actx;
+}
+function tone(freq, dur, type, gain, delay){
+  const c = audio(); if (!c) return;
+  const t0 = c.currentTime + (delay || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(gain || 0.22, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const sRight = () => { tone(660, 0.1, "sine", 0.22); tone(990, 0.16, "sine", 0.16, 0.09); tone(1320, 0.18, "sine", 0.1, 0.18); };
+const sWrong = () => { tone(200, 0.18, "sawtooth", 0.16); tone(150, 0.22, "sawtooth", 0.1, 0.1); };
+const sPearl = () => { tone(880, 0.08, "triangle", 0.14); tone(1180, 0.12, "triangle", 0.1, 0.07); };
+const sWin  = () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, "sine", 0.2, i * 0.13)); };
+const sLose = () => { tone(392, 0.22, "sine", 0.16); tone(294, 0.26, "sine", 0.13, 0.16); tone(209, 0.36, "sine", 0.1, 0.34); };
+
+/* ---------- speech ---------- */
+let zhVoice = null, enVoice = null;
+const TTS = { voices: 0, zh: "?", en: "?", last: "idle", err: "" };
+const DBG_ON = /(\?|&)debug=1/.test(location.search);
+
+function loadVoices(){
+  try{
+    const vs = speechSynthesis.getVoices() || [];
+    TTS.voices = vs.length;
+    if (!vs.length) return;
+    const zhPool = vs.filter(v => /^(zh|cmn)/i.test(v.lang) && !/(HK|TW|Hant|Yue)/i.test(v.lang + " " + v.name));
+    zhVoice = zhPool.find(v => v.localService) || zhPool[0] || null;
+    const enPool = vs.filter(v => /^en/i.test(v.lang));
+    enVoice = enPool.find(v => /Samantha|Aria|Jenny|Zira|Google US English/i.test(v.name)) || enPool[0] || null;
+    TTS.zh = zhVoice ? (zhVoice.name + " " + zhVoice.lang) : "none";
+    TTS.en = enVoice ? (enVoice.name + " " + enVoice.lang) : "none";
+    dbgRender();
+  }catch(e){}
+}
+
+function dbgRender(){
+  if (!DBG_ON) return;
+  let el = document.getElementById("dbg");
+  if (!el){ el = document.createElement("div"); el.id = "dbg"; document.body.appendChild(el); }
+  el.textContent = "TTS v=" + TTS.voices + " · zh=" + TTS.zh + " · en=" + TTS.en +
+    " · " + TTS.last + (TTS.err ? " · ERR " + TTS.err : "");
+}
+
+function speak(text, lang, btn, onDone){
+  if (!("speechSynthesis" in window)){ TTS.err = "no-api"; dbgRender(); if (onDone) onDone(); return; }
+  try{
+    if (!zhVoice || !enVoice) loadVoices();
+    if (btn) btn.classList.add("playing");
+    const done = () => { if (btn) btn.classList.remove("playing"); };
+
+    const fire = (useVoice) => {
+      let u;
+      try{ u = new SpeechSynthesisUtterance(text); }catch(e){ TTS.err = "ctor"; dbgRender(); if (onDone) onDone(); return; }
+      u.lang = lang || "zh-CN";
+      u.rate = lang === "en-US" ? 1.04 : 0.9;
+      u.pitch = 1.04;
+      u.volume = 1;
+      /* useVoice=false means "retry without pinning a voice": some Edge
+         installs only ship online voices, which fail when offline. */
+      if (useVoice !== false){
+        if (lang === "en-US"){ if (enVoice) u.voice = enVoice; }
+        else if (zhVoice) u.voice = zhVoice;
+      }
+      u.onstart = () => { TTS.last = "playing-" + (lang === "en-US" ? "en" : "zh"); TTS.err = ""; dbgRender(); };
+      u.onend = () => { TTS.last = "done"; done(); dbgRender(); if (onDone) onDone(); };
+      u.onerror = (e) => {
+        const err = (e && e.error) || "unknown";
+        TTS.last = "error"; TTS.err = err;
+        if (err === "interrupted" || err === "canceled"){ done(); dbgRender(); if (onDone) onDone(); return; }
+        if (useVoice !== false){ setTimeout(() => fire(false), 80); return; }
+        done(); dbgRender(); if (onDone) onDone();
+      };
+      try{ speechSynthesis.speak(u); }
+      catch(e){ TTS.err = "throw"; done(); dbgRender(); if (onDone) onDone(); }
+    };
+
+    /* Chrome/Edge drop a speak() issued while cancel() is still settling,
+       so never call speak() synchronously right after cancel(). */
+    if (speechSynthesis.speaking || speechSynthesis.pending){
+      try{ speechSynthesis.cancel(); }catch(e){}
+      setTimeout(() => fire(true), 150);
+    } else {
+      setTimeout(() => fire(true), 40);
+    }
+  }catch(e){ TTS.err = "bad"; dbgRender(); }
+}
+
+/* ---------- bubbles ---------- */
+function fieldSize(){
+  const f = $("field");
+  S.W = f.clientWidth; S.H = f.clientHeight;
+  S.cols = (S.W / Math.max(1, S.H)) > 1.25 ? 3 : 2;
+  let bs = S.W < 480 ? 92 : S.W < 760 ? 112 : 146;
+  bs = Math.min(bs, Math.floor(S.H / 3.05));
+  S.bs = Math.max(74, bs);
+}
+
+function slot(rows, cols, i, j){
+  const nx = cols, ny = rows;
+  const x = (j + 0.5) / nx * 100;
+  const y = (i + 0.5) / ny * 100;
+  const jx = (Math.random() - 0.5) * 8;
+  const jy = (Math.random() - 0.5) * 9;
+  return { x: Math.max(11, Math.min(89, x + jx)), y: Math.max(14, Math.min(86, y + jy)) };
+}
+
+function clearBubbles(){
+  S.bubbles.forEach(b => { try{ b.el.remove(); }catch(e){} });
+  S.bubbles = [];
+}
+
+function buildBubbles(target){
+  clearBubbles();
+  fieldSize();
+  const others = shuffle(WORDS.filter(w => w.en !== target.en)).slice(0, 5);
+  const opts = shuffle([target].concat(others));
+
+  const rows = S.cols === 3 ? 2 : 3;
+  const cols = S.cols;
+  const slots = [];
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) slots.push(slot(rows, cols, i, j));
+  shuffle(slots);
+
+  opts.forEach((w, k) => {
+    const s = slots[k % slots.length];
+    const el = document.createElement("div");
+    el.className = "bub-word";
+    el.style.width = el.style.height = S.bs + "px";
+    const len = w.en.length;
+    const f = S.bs * (len > 11 ? 0.132 : len > 9 ? 0.148 : len > 7 ? 0.172 : 0.196);
+    el.style.fontSize = f.toFixed(1) + "px";
+    el.innerHTML = "<span></span>";
+    el.firstChild.textContent = w.en;
+    el.addEventListener("pointerdown", ev => { ev.preventDefault(); tapBubble(w, el); });
+    $("field").appendChild(el);
+
+    const b = { word: w, el: el, bx: s.x, by: s.y, phase: Math.random() * 6.28,
+                amp: 2.2 + Math.random() * 3.2, ampY: 1.6 + Math.random() * 2.4 };
+    S.bubbles.push(b);
+  });
+  paint();
+}
+
+/* ---------- render loop ---------- */
+function paint(){
+  const half = (S.bs || 110) / 2;
+  S.bubbles.forEach(b => {
+    const x = b.bx / 100 * S.W + Math.sin(b.phase) * b.amp;
+    const y = b.by / 100 * S.H + Math.cos(b.phase * 0.85) * b.ampY;
+    b.el.style.transform = "translate(-50%,-50%) translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+  });
+}
+
+function layout(){
+  fieldSize();
+  paint();
+}
+
+function loop(ts){
+  if (!S.running) return;
+  const dt = Math.min(60, ts - (S.tPrev || ts));
+  S.tPrev = ts;
+
+  S.bubbles.forEach(b => {
+    b.phase += dt * 0.0011;
+  });
+  paint();
+
+  if (!S.locked){
+    const left = 1 - (performance.now() - S.qStart) / TIME_LIMIT;
+    const bar = $("timerBar");
+    bar.style.width = Math.max(0, left) * 100 + "%";
+    $("timer").classList.toggle("low", left < 0.34);
+    if (left <= 0) timeUp();
+  }
+  S.raf = requestAnimationFrame(loop);
+}
+
+/* ---------- question flow ---------- */
+function pearlsReset(){
+  S.pearls = 0;
+  $("pearlNum").textContent = "0";
+}
+
+function nextQuestion(){
+  S.retry = false;
+  S.locked = false;
+  const target = S.queue[(S.level - 1) * PER_LEVEL + S.qi] || S.queue[0];
+  S.current = target;
+  $("lvlChip").textContent = "LEVEL " + S.level;
+  $("qChip").textContent = (S.qi + 1) + " / " + PER_LEVEL;
+  $("cnText").textContent = target.cn;
+  $("pyText").textContent = target.py;
+  buildBubbles(target);
+  S.qStart = performance.now();
+  $("timerBar").style.width = "100%";
+  $("timer").classList.remove("low");
+  speak(target.cn, "zh-CN", null);
+}
+
+function tapBubble(w, el){
+  if (S.locked || !S.current) return;
+  if (w.en === S.current.en){
+    S.locked = true;
+    audio();
+    sRight(); sPearl();
+    const pts = S.retry ? PTS_RETRY : PTS_FIRST;
+    S.score += pts;
+    S.pearls++;
+    $("scoreNum").textContent = S.score;
+    $("pearlNum").textContent = S.pearls;
+    burst(el);
+    el.classList.add("pop");
+    setTimeout(() => { S.qi++; advance(); }, 620);
+  } else {
+    if (!S.retry) S.retry = true;          // 第一次点错，本题降为 2 分
+    sWrong();
+    el.classList.add("shake", "pop");
+    setTimeout(() => { try{ el.remove(); }catch(e){} }, 340);
+    S.bubbles = S.bubbles.filter(b => b.el !== el);
+  }
+}
+
+function timeUp(){
+  if (S.locked) return;
+  S.locked = true;
+  sWrong();
+  setTimeout(() => { S.qi++; advance(); }, 420);
+}
+
+function advance(){
+  if (S.qi >= PER_LEVEL){
+    if (S.level >= LEVELS){ finish(); return; }
+    S.level++; S.qi = 0;
+    showLevelUp();
+    return;
+  }
+  nextQuestion();
+}
+
+function showLevelUp(){
+  S.running = false;
+  $("luTitle").textContent = "Level " + (S.level - 1) + " cleared!";
+  $("luScore").textContent = S.score;
+  $("levelUp").classList.add("on");
+}
+
+function finish(){
+  S.running = false;
+  $("result").classList.add("on");
+  $("resScore").textContent = S.score;
+  const passed = S.score >= PASS;
+  if (passed){
+    $("resTitle").textContent = "Marina found her pearl!";
+    $("resSub").textContent = "You earned " + S.score + " out of " + MAX_SCORE + " — enough to bring the pearl back to the reef.";
+    $("resLine").textContent = "Brilliant diving. You know these words!";
+    sWin(); fx();
+  } else {
+    $("resTitle").textContent = "The pearl slipped away";
+    $("resSub").textContent = "You earned " + S.score + " out of " + MAX_SCORE + ". You need " + PASS + " to reach the pearl.";
+    $("resLine").textContent = "Close one — dive again and try for a better score.";
+    sLose();
+  }
+}
+
+/* ---------- fx ---------- */
+function burst(el){
+  const r = el.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 8; i++){
+    const s = document.createElement("div");
+    s.className = "spark";
+    const a = Math.random() * 6.28, d = 26 + Math.random() * 34;
+    s.style.left = cx + "px"; s.style.top = cy + "px";
+    s.style.setProperty("--dx", Math.cos(a) * d + "px");
+    s.style.setProperty("--dy", Math.sin(a) * d + "px");
+    document.body.appendChild(s);
+    setTimeout(() => { try{ s.remove(); }catch(e){} }, 560);
+  }
+}
+
+function fx(){
+  try{
+    const layer = document.createElement("div");
+    layer.className = "fx-layer";
+    const cols = ["#FF7A59", "#FFC857", "#3ED6A8", "#8ED8F5", "#FFF6E6", "#FF9DB3"];
+    for (let i = 0; i < 46; i++){
+      const d = document.createElement("i");
+      d.style.left = (Math.random() * 100).toFixed(1) + "%";
+      d.style.background = cols[i % cols.length];
+      d.style.animationDelay = (Math.random() * 0.7).toFixed(2) + "s";
+      d.style.animationDuration = (1.7 + Math.random() * 1.3).toFixed(2) + "s";
+      d.style.setProperty("--x", ((Math.random() - 0.5) * 200).toFixed(0) + "px");
+      const s = (6 + Math.random() * 9).toFixed(0);
+      d.style.width = d.style.height = s + "px";
+      layer.appendChild(d);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => { try{ layer.remove(); }catch(e){} }, 3400);
+  }catch(e){}
+}
+
+/* =====================================================================
+   GAME 2 — SPELL IT
+   18 words per round, type the English for the Chinese meaning.
+   8 pts first try, 4 pts after a wrong guess, 30 s per word.
+   ===================================================================== */
+const SP = { queue:[], qi:0, score:0, retry:false, cur:null, done:true, end:0, tick:0, running:false };
+const SP_N = 18, SP_PTS = 8, SP_T = 30, SP_MAX = SP_N * SP_PTS, SP_PASS = 108;
+const TOUCH = (() => { try{ return matchMedia("(pointer:coarse)").matches; }catch(e){ return false; } })();
+
+function spTarget(){ return (SP.focus === 1 && SP.two) ? $("spInput2") : $("spInput"); }
+
+function spKeysBuild(){
+  const box = $("spKeys");
+  if (!box || box.dataset.built) return;
+  "abcdefghijklmnopqrstuvwxyz".split("").forEach(ch => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "key"; b.textContent = ch;
+    b.addEventListener("click", () => {
+      const i = spTarget(); i.value += ch; i.className = "sp-input"; i.focus({ preventScroll: true });
+    });
+    box.appendChild(b);
+  });
+  const del = document.createElement("button");
+  del.type = "button"; del.className = "key wide"; del.textContent = "⌫";
+  del.addEventListener("click", () => {
+    const i = spTarget(); i.value = i.value.slice(0, -1); i.className = "sp-input";
+  });
+  const go = document.createElement("button");
+  go.type = "button"; go.className = "key go"; go.textContent = "CHECK";
+  go.addEventListener("click", spCheck);
+  box.appendChild(del); box.appendChild(go);
+  box.dataset.built = "1";
+}
+
+function spStart(){
+  $("spEnd").classList.remove("on");
+  spKeysBuild();
+  $("spKeys").classList.toggle("on", TOUCH);
+  SP.queue = shuffle(WORDS.slice()).slice(0, SP_N);
+  SP.qi = 0; SP.score = 0; SP.running = true;
+  $("spScore").textContent = "0";
+  spNext();
+}
+
+function spTimer(){
+  clearInterval(SP.tick);
+  SP.end = performance.now() + SP_T * 1000;
+  $("spLeft").textContent = SP_T + "s";
+  SP.tick = setInterval(() => {
+    const left = SP.end - performance.now();
+    $("spLeft").textContent = Math.max(0, Math.ceil(left / 1000)) + "s";
+    if (left <= 0){ clearInterval(SP.tick); spTimeout(); }
+  }, 150);
+}
+
+function spNext(){
+  if (SP.qi >= SP_N){ spFinish(); return; }
+  const w = SP.queue[SP.qi];
+  SP.cur = w; SP.retry = false; SP.done = false; SP.focus = 0;
+
+  const past = PAST[w.en], plural = PLURAL[w.en];
+  SP.mode = past ? "past" : (plural ? "plural" : "base");
+  let forms = (past || plural || "").split(" ").filter(Boolean);
+  if (!forms.length) forms = [w.en];
+  SP.forms = forms.map(f => f.toLowerCase());
+  SP.two = SP.mode !== "base";
+
+  $("spQ").textContent = (SP.qi + 1) + " / " + SP_N;
+  $("spCn").textContent = w.cn;
+  $("spPy").textContent = w.py;
+  $("spLabel").textContent = SP.mode === "past" ? "TYPE THE BASE WORD AND ITS PAST FORM"
+                            : (SP.mode === "plural" ? "TYPE THE BASE WORD AND ITS PLURAL"
+                            : "TYPE THE ENGLISH WORD FOR");
+
+  const i1 = $("spInput"), i2 = $("spInput2");
+  i1.value = ""; i1.className = "sp-input"; i1.disabled = false;
+  i1.placeholder = SP.two ? "base word" : "type here";
+  i2.value = ""; i2.className = "sp-input"; i2.disabled = false;
+  i2.placeholder = SP.mode === "plural" ? "plural" : "past form";
+  i2.style.display = SP.two ? "" : "none";
+  $("spArrow").style.display = SP.two ? "" : "none";
+
+  $("spHint").innerHTML = SP.two
+    ? "Press <b>Enter</b> to check · both boxes must be right"
+    : "Press <b>Enter</b> to check · type the whole word";
+  $("spReveal").textContent = "";
+  $("spHintBtn").disabled = false;
+
+  if (!TOUCH){ try{ i1.focus({ preventScroll: true }); }catch(e){} }
+  speak(w.cn, "zh-CN", null);
+  spTimer();
+}
+
+function spNorm(v){
+  return v.trim().toLowerCase().replace(/[\u2019']/g, "'").replace(/\s+/g, " ");
+}
+
+function spCheck(){
+  if (!SP.cur || SP.done) return;
+  const a = spNorm($("spInput").value);
+  const b = spNorm($("spInput2").value);
+  if (!a || (SP.two && !b)) return;
+
+  const baseOK = a === SP.cur.en.toLowerCase();
+  const formOK = !SP.two || SP.forms.indexOf(b) >= 0;
+
+  if (baseOK && formOK){
+    SP.done = true; clearInterval(SP.tick);
+    SP.score += SP.retry ? SP_PTS / 2 : SP_PTS;
+    $("spScore").textContent = SP.score;
+    $("spInput").className = "sp-input ok";
+    if (SP.two) $("spInput2").className = "sp-input ok";
+    sRight(); sPearl();
+    setTimeout(() => { SP.qi++; spNext(); }, 900);
+    return;
+  }
+
+  if (!SP.retry) SP.retry = true;
+  sWrong();
+  $("spInput").className = baseOK ? "sp-input ok" : "sp-input bad";
+  if (SP.two) $("spInput2").className = formOK ? "sp-input ok" : "sp-input bad";
+  setTimeout(() => {
+    const i1 = $("spInput"), i2 = $("spInput2");
+    if (!baseOK){ i1.value = ""; i1.className = "sp-input"; } else i1.className = "sp-input ok";
+    if (SP.two){
+      if (!formOK){ i2.value = ""; i2.className = "sp-input"; } else i2.className = "sp-input ok";
+    }
+    const target = baseOK && SP.two ? i2 : i1;
+    SP.focus = target === i2 ? 1 : 0;
+    try{ target.focus({ preventScroll: true }); }catch(e){}
+  }, 430);
+}
+
+function spTimeout(){
+  if (SP.done || !SP.cur) return;
+  SP.done = true;
+  $("spInput").value = SP.cur.en;
+  $("spInput").className = "sp-input bad";
+  $("spInput").disabled = true;
+  if (SP.two){
+    $("spInput2").value = SP.forms[0];
+    $("spInput2").className = "sp-input bad";
+    $("spInput2").disabled = true;
+  }
+  sWrong();
+  setTimeout(() => { SP.qi++; spNext(); }, 1500);
+}
+
+function spFinish(){
+  SP.running = false; clearInterval(SP.tick);
+  const ok = SP.score >= SP_PASS;
+  $("spEndScore").textContent = SP.score;
+  $("spEndTitle").textContent = ok ? "Sharp spelling!" : "Almost there";
+  $("spEndSub").textContent = ok
+    ? "You earned " + SP.score + " out of " + SP_MAX + " — a solid score."
+    : "You earned " + SP.score + " out of " + SP_MAX + ". You need " + SP_PASS + " to pass.";
+  $("spEndLine").textContent = ok ? "These words are yours now." : "Try the past forms once more, then play again.";
+  $("spEnd").classList.add("on");
+  if (ok){ sWin(); fx(); } else sLose();
+}
+
+/* =====================================================================
+   GAME 3 — STORY FILL
+   12 sentences per round; tap the word that completes the sentence.
+   12 pts first try, 6 after a wrong tap, 28 s per sentence.
+   ===================================================================== */
+const SF = { queue:[], qi:0, score:0, retry:false, cur:null, done:true, end:0, tick:0, running:false };
+const SF_N = 12, SF_PTS = 12, SF_T = 28, SF_MAX = SF_N * SF_PTS, SF_PASS = 108;
+
+function sfStart(){
+  $("sfEnd").classList.remove("on");
+  SF.queue = shuffle(STORY.slice()).slice(0, SF_N);
+  SF.qi = 0; SF.score = 0; SF.running = true;
+  $("sfScore").textContent = "0";
+  sfNext();
+}
+
+function sfStoryRender(sentence, filled){
+  const box = $("sfStory");
+  const parts = sentence.split("___");
+  box.textContent = "";
+  box.appendChild(document.createTextNode(parts[0] || ""));
+  const g = document.createElement("span");
+  g.id = "sfGap";
+  g.className = "gap" + (filled ? " filled" : "");
+  g.textContent = filled || "\u00a0\u00a0\u00a0";
+  box.appendChild(g);
+  box.appendChild(document.createTextNode(parts[1] || ""));
+}
+
+function sfTimer(){
+  clearInterval(SF.tick);
+  SF.end = performance.now() + SF_T * 1000;
+  $("sfLeft").textContent = SF_T + "s";
+  SF.tick = setInterval(() => {
+    const left = SF.end - performance.now();
+    $("sfLeft").textContent = Math.max(0, Math.ceil(left / 1000)) + "s";
+    if (left <= 0){ clearInterval(SF.tick); sfTimeout(); }
+  }, 150);
+}
+
+function sfNext(){
+  if (SF.qi >= SF_N){ sfFinish(); return; }
+  const q = SF.queue[SF.qi];
+  const target = WORDS.filter(w => w.en === q.w)[0] || WORDS[0];
+  SF.cur = { item:q, word:target }; SF.retry = false; SF.done = false;
+  $("sfQ").textContent = (SF.qi + 1) + " / " + SF_N;
+  sfStoryRender(q.s, "");
+  const others = shuffle(WORDS.filter(w => w.en !== target.en)).slice(0, 3);
+  const opts = shuffle([target].concat(others));
+  const box = $("sfOpts");
+  box.textContent = "";
+  opts.forEach(w => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "opt"; b.textContent = w.en;
+    b.addEventListener("click", () => sfPick(w, b));
+    box.appendChild(b);
+  });
+  $("sfHint").textContent = "Read the sentence. One word fits best.";
+  sfTimer();
+}
+
+function sfPick(w, btn){
+  if (!SF.cur || SF.done) return;
+  if (w.en === SF.cur.word.en){
+    SF.done = true; clearInterval(SF.tick);
+    SF.score += SF.retry ? SF_PTS / 2 : SF_PTS;
+    $("sfScore").textContent = SF.score;
+    btn.classList.add("right");
+    sfStoryRender(SF.cur.item.s, w.en);
+    sRight(); sPearl();
+    /* Only move on once the full sentence has been read out. */
+    const sent = SF.cur.item.s.replace("___", w.en);
+    let moved = false;
+    const go = () => {
+      if (moved) return;
+      moved = true;
+      if (!$("v3").classList.contains("on")) return;
+      SF.qi++; sfNext();
+    };
+    speak(sent, "en-US", null, go);
+    setTimeout(go, Math.min(9000, 1400 + sent.length * 72));
+  } else {
+    if (!SF.retry) SF.retry = true;
+    btn.classList.add("gone", "miss");
+    btn.disabled = true;
+    setTimeout(() => btn.classList.remove("miss"), 330);
+    sWrong();
+    $("sfHint").textContent = "Not that one — try another word.";
+  }
+}
+
+function sfTimeout(){
+  if (SF.done || !SF.cur) return;
+  SF.done = true;
+  sfStoryRender(SF.cur.item.s, SF.cur.word.en);
+  const gap = $("sfGap");
+  if (gap) gap.className = "gap";
+  sWrong();
+  Array.prototype.forEach.call($("sfOpts").children, b => {
+    if (b.textContent === SF.cur.word.en) b.classList.add("right");
+    b.disabled = true;
+  });
+  $("sfHint").textContent = "Time is up. The answer is " + SF.cur.word.en + ".";
+  setTimeout(() => { SF.qi++; sfNext(); }, 1800);
+}
+
+function sfFinish(){
+  SF.running = false; clearInterval(SF.tick);
+  const ok = SF.score >= SF_PASS;
+  $("sfEndScore").textContent = SF.score;
+  $("sfEndTitle").textContent = ok ? "You read like a diver!" : "Good try";
+  $("sfEndSub").textContent = ok
+    ? "You earned " + SF.score + " out of " + SF_MAX + " — the story makes sense with you."
+    : "You earned " + SF.score + " out of " + SF_MAX + ". You need " + SF_PASS + " to pass.";
+  $("sfEndLine").textContent = ok ? "Every word landed in the right place." : "Read each sentence again and pick the word that fits.";
+  $("sfEnd").classList.add("on");
+  if (ok){ sWin(); fx(); } else sLose();
+}
+
+/* ---------- view switching ---------- */
+function showView(id){
+  ["v0","v1","v2","v3"].forEach(v => { const el = $(v); if (el) el.classList.toggle("on", v === id); });
+  S.running = false; cancelAnimationFrame(S.raf);
+  SP.running = false; clearInterval(SP.tick); SP.done = true;
+  SF.running = false; clearInterval(SF.tick); SF.done = true;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  ["levelUp","result","spEnd","sfEnd"].forEach(k => { const el = $(k); if (el) el.classList.remove("on"); });
+  if (id === "v1") start();
+  else if (id === "v2") spStart();
+  else if (id === "v3") sfStart();
+}
+
+/* ---------- boot ---------- */
+function start(){
+  S.queue = shuffle(WORDS.slice());
+  S.level = 1; S.qi = 0; S.score = 0;
+  $("scoreNum").textContent = "0";
+  $("levelUp").classList.remove("on");
+  $("result").classList.remove("on");
+  pearlsReset();
+  S.running = true; S.tPrev = 0;
+  cancelAnimationFrame(S.raf);
+  nextQuestion();
+  S.raf = requestAnimationFrame(loop);
+}
+
+$("btnSay").addEventListener("click", () => {
+  audio();
+  if (S.current) speak(S.current.cn, "zh-CN", $("btnSay"));
+});
+$("luGo").addEventListener("click", () => {
+  audio();
+  $("levelUp").classList.remove("on");
+  S.running = true; S.tPrev = 0;
+  cancelAnimationFrame(S.raf);
+  nextQuestion();
+  S.raf = requestAnimationFrame(loop);
+});
+$("btnAgain").addEventListener("click", () => { audio(); start(); });
+document.addEventListener("pointerdown", () => { audio(); }, { once: true });
+window.addEventListener("resize", () => {
+  if (!$("v1").classList.contains("on")) return;
+  layout(); if (S.current) buildBubbles(S.current);
+});
+window.addEventListener("orientationchange", () => {
+  setTimeout(() => { if ($("v1").classList.contains("on")){ layout(); if (S.current) buildBubbles(S.current); } }, 260);
+});
+try{ loadVoices(); if ("speechSynthesis" in window) speechSynthesis.addEventListener("voiceschanged", loadVoices); }catch(e){}
+
+/* ---------- wiring ---------- */
+document.addEventListener("click", e => {
+  const t = e.target && e.target.closest ? e.target.closest("[data-go]") : null;
+  if (!t) return;
+  e.preventDefault();
+  audio();
+  showView(t.getAttribute("data-go"));
+});
+$("spSay").addEventListener("click", () => { audio(); if (SP.cur) speak(SP.cur.cn, "zh-CN", $("spSay")); });
+$("spInput").addEventListener("focus", () => { SP.focus = 0; });
+$("spInput2").addEventListener("focus", () => { SP.focus = 1; });
+$("spInput").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  if (SP.two && !$("spInput2").value){ SP.focus = 1; try{ $("spInput2").focus(); }catch(err){} return; }
+  spCheck();
+});
+$("spInput2").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  spCheck();
+});
+$("spInput").addEventListener("input", () => { if (SP.cur && !SP.done) $("spInput").className = "sp-input"; });
+$("spInput2").addEventListener("input", () => { if (SP.cur && !SP.done) $("spInput2").className = "sp-input"; });
+$("spHintBtn").addEventListener("click", () => {
+  audio();
+  if (!SP.cur) return;
+  $("spReveal").textContent = "The first letter is " + SP.cur.en.charAt(0).toUpperCase() + ".";
+  $("spHintBtn").disabled = true;
+});
+$("spAgain").addEventListener("click", () => { audio(); spStart(); });
+$("sfAgain").addEventListener("click", () => { audio(); sfStart(); });
+
+const want = (location.search.match(/[?&]vy=(v\d)/) || [])[1];
+showView(want || "v0");
+</script>
+</body>
+</html>
